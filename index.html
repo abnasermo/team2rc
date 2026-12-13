@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>TEAM 2 RC Controller</title>
+<style>
+:root{
+  --bg:#0b1120; --card:#111827; --card2:#1e293b; --line:#334155;
+  --txt:#f8fafc; --mute:#94a3b8; --sky:#38bdf8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+  font-family:'Cairo',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;overscroll-behavior:none}
+body{overflow-x:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;
+  padding:10px 14px;background:#0f172a;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{width:38px;height:38px;border-radius:11px;background:#0284c7;display:grid;place-items:center;font-size:17px}
+.brand h1{font-size:15px;margin:0;line-height:1.2}
+.brand small{color:var(--mute);font-size:11px}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.dot{width:11px;height:11px;border-radius:50%;background:#64748b}
+.dot.on{background:var(--green);box-shadow:0 0 10px var(--green)}
+.dot.demo{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.actions{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--card2);padding:8px 14px;border-radius:12px;font-weight:700;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--sky)}
+.btn.primary{background:#0284c7;border-color:#38bdf8}
+.btn.danger{background:#7f1d1d;border-color:#ef4444}
+.btn.icon{padding:8px 11px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.warn{background:#422006;border-bottom:1px solid #b45309;color:#fde68a;padding:9px 14px;font-size:12.5px;line-height:1.7}
+.stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;padding:12px;max-width:1200px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.card h2{margin:0;font-size:13px;color:var(--mute);align-self:flex-start}
+/* D-pad */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;direction:ltr;width:min(78vw,330px);aspect-ratio:1;touch-action:none}
+.pad button{border-radius:18px;border:1.5px solid var(--line);background:var(--card2);font-size:28px;font-weight:800;
+  touch-action:none;user-select:none;-webkit-user-select:none;display:grid;place-items:center;cursor:pointer}
+.pad button small{display:block;font-size:10px;color:var(--mute);font-weight:700;margin-top:-4px}
+.pad button.dir-main{border-color:#0ea5e9}
+.pad button.stop{background:#4c0519;border-color:#e11d48;color:#fecdd3}
+.pad button.on{background:#0284c7!important;border-color:#7dd3fc!important;color:#fff;transform:scale(.95)}
+/* Joystick */
+.joy{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#1e293b 0%,#0f172a 100%);
+  border:2px solid var(--line);position:relative;touch-action:none;direction:ltr}
+.joy::before,.joy::after{content:"";position:absolute;background:#33415588}
+.joy::before{left:50%;top:6%;bottom:6%;width:1px}.joy::after{top:50%;left:6%;right:6%;height:1px}
+.knob{position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;margin:-17% 0 0 -17%;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#7dd3fc,#0284c7);box-shadow:0 6px 18px #0008;pointer-events:none}
+.joy-stop{margin-top:4px}
+/* Center */
+#car{width:min(46vw,170px);height:auto}
+.badge{padding:6px 12px;border-radius:999px;background:#0f172a;border:1px solid var(--line);font-size:12.5px;font-weight:700}
+.speedbox{width:100%;display:flex;flex-direction:column;gap:8px}
+.speedrow{display:flex;align-items:center;gap:10px;direction:ltr}
+.speedrow input[type=range]{flex:1;accent-color:#0ea5e9;height:34px}
+.speedrow button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-size:20px;font-weight:800;cursor:pointer}
+#speedTxt{text-align:center;font-weight:800;color:var(--green);font-size:14px}
+/* custom */
+.custom{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%}
+.cbtn{min-height:64px;border-radius:16px;border:1.5px solid var(--line);background:var(--card2);font-weight:800;font-size:15px;
+  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;padding:8px}
+.cbtn small{display:block;color:var(--mute);font-size:10.5px;font-weight:600;margin-top:2px}
+.cbtn.on{background:#0369a1;border-color:#7dd3fc}
+.empty{color:var(--mute);font-size:12.5px;text-align:center;padding:10px}
+/* terminal */
+.drawer{position:fixed;inset:auto 0 0 0;background:#020617;border-top:2px solid var(--sky);z-index:30;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  transform:translateY(105%);transition:transform .2s;max-height:60vh;display:flex;flex-direction:column;gap:8px}
+.drawer.open{transform:none}
+#log{flex:1;min-height:120px;max-height:36vh;overflow-y:auto;direction:ltr;text-align:left;font-size:12px;line-height:1.55}
+#log .tx{color:#7dd3fc}#log .rx{color:#86efac}#log .sys{color:#cbd5e1}#log .err{color:#fca5a5}
+.trow{display:flex;gap:8px}
+.trow input{flex:1;background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:8px 10px;direction:ltr}
+/* settings */
+.sheet{position:fixed;inset:0;background:#000b;z-index:40;display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px 20px 0 0;width:min(900px,100%);height:min(88vh,760px);display:flex;flex-direction:column;overflow:hidden}
+.phead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);background:#0f172a}
+.tabs{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line);background:#0b1224}
+.tabs button{white-space:nowrap;padding:7px 13px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:12.5px;cursor:pointer}
+.tabs button.act{background:#0284c7;border-color:#7dd3fc}
+.pbody{padding:14px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+.note{color:var(--mute);font-size:12.5px;line-height:1.8;background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.grid-h,.row{display:grid;gap:8px;align-items:center}
+.row{grid-template-columns:1.2fr .8fr .8fr;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px}
+.row.c{grid-template-columns:1.2fr 1fr .8fr .8fr .6fr auto}
+.row.s{grid-template-columns:.5fr 1fr 1fr}
+.row label,.opt label{font-size:11px;color:var(--mute);display:block;margin-bottom:3px}
+.row input,.row select,.opt input,.opt select{width:100%;background:#0f172a;border:1px solid var(--line);border-radius:8px;padding:7px 8px;min-width:0}
+.opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.opt .f{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px}
+.opt .chk{display:flex;align-items:center;gap:10px;cursor:pointer}
+.opt .chk input{width:20px;height:20px;accent-color:#0ea5e9}
+.opt .chk span{font-size:13px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--sky);padding:9px 16px;border-radius:12px;
+  font-size:13px;font-weight:700;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+@media (orientation:landscape) and (max-height:520px){
+  .stage{grid-template-columns:1fr 1fr 1fr}
+  .pad,.joy{width:min(36vw,250px)}
+  #car{width:100px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>T2</b><div><h1>TEAM 2 RC Controller</h1><small id="subtitle">BLE • كنترولر مخصص</small></div></div>
+  <div class="status"><span id="dot" class="dot"></span><span id="stText">غير متصل</span></div>
+  <div class="actions">
+    <button id="bConnect" class="btn primary">🔵 اتصال</button>
+    <button id="bDemo" class="btn">🎮 تجربة</button>
+    <button id="bTerm" class="btn icon" title="Terminal">⌨</button>
+    <button id="bSet" class="btn icon" title="الإعدادات">⚙</button>
+  </div>
+</header>
+<div id="warn" class="warn" hidden></div>
+
+<main class="stage">
+  <section class="card" id="padCard"><h2 id="padTitle">التحكم في الاتجاه</h2><div id="padHost"></div></section>
+  <section class="card">
+    <h2>حالة العربية</h2>
+    <svg id="car" viewBox="0 0 200 260" aria-label="car">
+      <rect x="45" y="26" width="110" height="208" rx="24" fill="#1e293b" stroke="#38bdf8" stroke-width="3"/>
+      <text x="100" y="62" text-anchor="middle" fill="#7dd3fc" font-size="15" font-weight="800">FRONT</text>
+      <text x="100" y="140" text-anchor="middle" fill="#94a3b8" font-size="22" font-weight="800">T2</text>
+      <rect id="w-fl" x="12" y="44" width="28" height="64" rx="7" fill="#475569"/>
+      <rect id="w-fr" x="160" y="44" width="28" height="64" rx="7" fill="#475569"/>
+      <rect id="w-rl" x="12" y="150" width="28" height="64" rx="7" fill="#475569"/>
+      <rect id="w-rr" x="160" y="150" width="28" height="64" rx="7" fill="#475569"/>
+      <g fill="#0f172a" font-size="22" font-weight="900" text-anchor="middle">
+        <text id="a-fl" x="26" y="86"></text><text id="a-fr" x="174" y="86"></text>
+        <text id="a-rl" x="26" y="192"></text><text id="a-rr" x="174" y="192"></text>
+      </g>
+    </svg>
+    <div id="cmdBadge" class="badge mono">CMD: S — توقف</div>
+    <div class="speedbox">
+      <div class="speedrow">
+        <button id="spMinus" aria-label="أبطأ">−</button>
+        <input id="speed" type="range" min="0" max="10" value="5">
+        <button id="spPlus" aria-label="أسرع">+</button>
+      </div>
+      <div id="speedTxt" class="mono"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>أزرار إضافية (مخصصة)</h2>
+    <div id="customHost" class="custom"></div>
+    <button id="bStopAll" class="btn danger" style="width:100%;padding:12px">⏹ إيقاف طوارئ (S)</button>
+  </section>
+</main>
+
+<div id="drawer" class="drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <b style="font-size:13px">Terminal</b>
+    <div style="display:flex;gap:6px"><button id="bClearLog" class="btn">مسح</button><button id="bCloseTerm" class="btn">إغلاق ✕</button></div>
+  </div>
+  <div id="log" class="mono"></div>
+  <div class="trow"><input id="termIn" class="mono" placeholder="اكتب أمر يدوي (مثال: F)" autocomplete="off"><button id="termSend" class="btn primary">إرسال</button></div>
+</div>
+
+<div id="sheet" class="sheet">
+  <div class="panel">
+    <div class="phead"><b>⚙ إعدادات الكنترولر</b><button id="bCloseSet" class="btn">تم ✓</button></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="pbody" id="pbody"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const uid = () => Math.random().toString(36).slice(2, 8);
+const KEY = 'team2_rc_cfg_v1';
+
+/* ---------- الإعدادات الافتراضية ---------- */
+const DIR_RATIO = { F:[1,1], B:[-1,-1], R:[.75,-.75], L:[-.75,.75], I:[1,.5], G:[.5,1], J:[-1,-.5], H:[-.5,-1], S:[0,0] }; // [شمال, يمين]
+const DIR_NAME  = { F:'قدام', B:'ورا', R:'لف يمين', L:'لف شمال', I:'قدام + يمين', G:'قدام + شمال', J:'ورا + يمين', H:'ورا + شمال', S:'توقف' };
+const PWM_DEFAULT = [0,110,120,130,140,155,165,172,180,185,190];
+const LEVEL_CH = ['0','1','2','3','4','5','6','7','8','9','q'];
+
+const DEFAULT_CFG = () => ({
+  dirs: [
+    {id:'G',label:'↖',cmd:'G'},{id:'F',label:'▲',cmd:'F'},{id:'I',label:'↗',cmd:'I'},
+    {id:'L',label:'◀',cmd:'L'},{id:'S',label:'■',cmd:'S'},{id:'R',label:'▶',cmd:'R'},
+    {id:'H',label:'↙',cmd:'H'},{id:'B',label:'▼',cmd:'B'},{id:'J',label:'↘',cmd:'J'}
+  ],
+  speed: { def: 5, levels: LEVEL_CH.map((ch,i)=>({ch, pwm: PWM_DEFAULT[i]})) },
+  custom: [
+    {id:'c1',label:'💡 إضاءة',mode:'toggle',cmd:'W',cmdOff:'w',key:'l'},
+    {id:'c2',label:'📯 كلاكس',mode:'hold',cmd:'V',cmdOff:'v',key:'h'}
+  ],
+  opt: {
+    mode:'dpad', repeatMs:200, stopOnRelease:true, lineEnding:'none', haptics:true, keyboard:true,
+    failsafe:true, autoReconnect:true, sendSpeedOnConnect:true, wakeLock:true,
+    namePrefix:'TEAM 2', acceptAll:false,
+    svc:'6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+    rx:'6e400002-b5a3-f393-e0a9-e50e24dcca9e',
+    tx:'6e400003-b5a3-f393-e0a9-e50e24dcca9e'
+  }
+});
+function merge(base, over){
+  if (Array.isArray(over)) return over;
+  if (over && typeof over === 'object' && base && typeof base === 'object'){
+    const out = {...base};
+    for (const k of Object.keys(over)) out[k] = k in base ? merge(base[k], over[k]) : over[k];
+    return out;
+  }
+  return over === undefined ? base : over;
+}
+let cfg;
+try { cfg = merge(DEFAULT_CFG(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e){ cfg = DEFAULT_CFG(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch(e){} };
+
+/* ---------- أدوات واجهة ---------- */
+function el(tag, props = {}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)){
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v;
+    else if (k === 'checked') e.checked = !!v;
+    else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => { if (c != null && c !== false) e.append(c); });
+  return e;
+}
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
+function haptic(ms=12){ if (cfg.opt.haptics && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+function logLine(kind, text){
+  const log = $('#log'); const d = el('div', {class:kind}, `${kind==='tx'?'→':kind==='rx'?'←':kind==='err'?'✗':'•'} ${text}`);
+  log.append(d); while (log.children.length > 200) log.firstChild.remove(); log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- الاتصال (BLE UART) ---------- */
+let device=null, server=null, ch=null, chTx=null, connected=false, demo=false, userDisc=false;
+let txChain = Promise.resolve(), txPending = 0, wakeLock=null;
+const LE = {none:'', lf:'\n', crlf:'\r\n'};
+
+function setStatus(){
+  const dot = $('#dot'), t = $('#stText'), b = $('#bConnect');
+  dot.className = 'dot' + (connected ? ' on' : demo ? ' demo' : '');
+  t.textContent = connected ? `متصل: ${device && device.name || 'BLE'}` : demo ? 'وضع التجربة (بدون اتصال)' : 'غير متصل';
+  b.textContent = connected ? '❌ فصل' : '🔵 اتصال';
+  $('#bDemo').textContent = demo ? '⏹ إنهاء التجربة' : '🎮 تجربة';
+}
+function sendCmd(cmd, rep){
+  if (!cmd) return;
+  if (!rep) logLine('tx', JSON.stringify(cmd).slice(1,-1));
+  if (demo) return;
+  if (!ch){ if (!rep) toast('مش متصل بالعربية — دوس اتصال أو تجربة'); return; }
+  if (rep && txPending > 1) return;
+  const data = new TextEncoder().encode(cmd + LE[cfg.opt.lineEnding]);
+  txPending++;
+  txChain = txChain.then(async () => {
+    for (let i=0;i<data.length;i+=20){
+      const part = data.slice(i,i+20);
+      if (ch.properties.writeWithoutResponse) await ch.writeValueWithoutResponse(part); else await ch.writeValue(part);
+    }
+  }).catch(e => logLine('err', e.message)).finally(() => { txPending--; });
+}
+async function openGatt(){
+  server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(cfg.opt.svc);
+  ch = await svc.getCharacteristic(cfg.opt.rx);
+  try {
+    chTx = await svc.getCharacteristic(cfg.opt.tx);
+    await chTx.startNotifications();
+    chTx.addEventListener('characteristicvaluechanged', e => logLine('rx', new TextDecoder().decode(e.target.value)));
+  } catch(e){ chTx = null; }
+  connected = true; demo = false; setStatus();
+  logLine('sys', `Connected: ${device.name || device.id}`);
+  toast('تم الاتصال ✓');
+  if (cfg.opt.wakeLock && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => wakeLock = w).catch(()=>{});
+  sendCmd(dirCmd('S'));
+  if (cfg.opt.sendSpeedOnConnect) setSpeed(curSpeed, true);
+}
+async function connectBle(){
+  if (!navigator.bluetooth){ toast('المتصفح ده مش بيدعم Web Bluetooth'); return; }
+  try {
+    const o = cfg.opt;
+    const req = o.acceptAll ? {acceptAllDevices:true, optionalServices:[o.svc]} : {filters:[{namePrefix:o.namePrefix}], optionalServices:[o.svc]};
+    device = await navigator.bluetooth.requestDevice(req);
+    userDisc = false;
+    device.addEventListener('gattserverdisconnected', onDisc);
+    logLine('sys', 'Connecting…');
+    await openGatt();
+  } catch(e){
+    if (e.name !== 'NotFoundError') { logLine('err', e.message); toast('فشل الاتصال: ' + e.message); }
+  }
+}
+async function onDisc(){
+  const was = connected; connected = false; ch = null; chTx = null; setStatus(); emergencyStop(false);
+  if (wakeLock) { try{ wakeLock.release(); }catch(e){} wakeLock = null; }
+  if (!was) return;
+  logLine('sys', 'Disconnected');
+  if (!userDisc && cfg.opt.autoReconnect && device){
+    for (let i=1;i<=3 && !connected && !userDisc;i++){
+      toast(`إعادة الاتصال… (${i}/3)`); await new Promise(r => setTimeout(r, 1500));
+      try { await openGatt(); return; } catch(e){ logLine('err', 'reconnect: ' + e.message); }
+    }
+    if (!connected) toast('الاتصال اتقطع');
+  } else toast('تم الفصل');
+}
+function disconnect(){ userDisc = true; if (device && device.gatt && device.gatt.connected){ sendCmd(dirCmd('S')); setTimeout(()=>device.gatt.disconnect(), 120); } else onDisc(); }
+
+/* ---------- منطق الاتجاهات ---------- */
+const dirCmd = id => (cfg.dirs.find(d => d.id === id) || {cmd:'S'}).cmd;
+let activeDirs = [], curDirId = 'S', repTimer = null;
+function syncRepeat(){
+  clearInterval(repTimer); repTimer = null;
+  if (curDirId !== 'S' && (connected || demo)) repTimer = setInterval(() => sendCmd(dirCmd(curDirId), true), clamp(+cfg.opt.repeatMs || 200, 80, 1000));
+}
+function applyDir(){
+  const top = activeDirs[activeDirs.length-1];
+  if (!top){
+    if (curDirId !== 'S' && cfg.opt.stopOnRelease){ curDirId = 'S'; sendCmd(dirCmd('S')); }
+  } else if (top.id === 'S'){ activeDirs.length = 0; curDirId = 'S'; sendCmd(dirCmd('S')); }
+  else { curDirId = top.id; sendCmd(dirCmd(top.id)); }
+  updateVisual(); syncRepeat();
+}
+function pressDir(src, id){ activeDirs = activeDirs.filter(a => a.src !== src); activeDirs.push({src, id}); applyDir(); }
+function releaseDir(src){ const n = activeDirs.length; activeDirs = activeDirs.filter(a => a.src !== src); if (activeDirs.length !== n) applyDir(); }
+function emergencyStop(send = true){
+  activeDirs.length = 0; curDirId = 'S'; if (send) sendCmd(dirCmd('S'));
+  document.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+  const k = $('#knob'); if (k) k.style.transform = '';
+  updateVisual(); syncRepeat();
+}
+function updateVisual(){
+  const [l, r] = DIR_RATIO[curDirId] || [0,0];
+  const set = (id, v) => {
+    const w = $('#w-'+id), a = $('#a-'+id);
+    w.setAttribute('fill', v > 0 ? '#22c55e' : v < 0 ? '#f59e0b' : '#475569');
+    w.setAttribute('opacity', v === 0 ? 1 : .45 + .55*Math.abs(v));
+    a.textContent = v > 0 ? '▲' : v < 0 ? '▼' : '';
+  };
+  set('fl', l); set('rl', l); set('fr', r); set('rr', r);
+  $('#cmdBadge').textContent = `CMD: ${dirCmd(curDirId)} — ${DIR_NAME[curDirId]}`;
+}
+
+/* ---------- السرعة ---------- */
+let curSpeed = cfg.speed.def, spT = null;
+function speedText(){ const lv = cfg.speed.levels[curSpeed]; $('#speedTxt').textContent = `Level ${curSpeed} → '${lv.ch}' → PWM ${lv.pwm} / 255`; }
+function setSpeed(i, send = true){
+  i = clamp(i, 0, cfg.speed.levels.length - 1); curSpeed = i; $('#speed').value = i; speedText();
+  if (send){ clearTimeout(spT); spT = setTimeout(() => sendCmd(cfg.speed.levels[i].ch), 50); }
+}
+
+/* ---------- بناء أدوات التحكم ---------- */
+function renderControls(){
+  const host = $('#padHost'); host.textContent = '';
+  const sp = $('#speed'); sp.max = cfg.speed.levels.length - 1; curSpeed = clamp(curSpeed, 0, +sp.max); sp.value = curSpeed; speedText();
+  if (cfg.opt.mode === 'joystick'){
+    $('#padTitle').textContent = 'جويستيك (٨ اتجاهات)';
+    const joy = el('div', {class:'joy', id:'joy'}, el('div', {class:'knob', id:'knob'}));
+    let lastId = null, down = false;
+    const upd = e => {
+      const r = joy.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
+      const dx = e.clientX - cx, dy = e.clientY - cy, d = Math.hypot(dx, dy), max = r.width * .3, k = d > max ? max/d : 1;
+      $('#knob').style.transform = `translate(${dx*k}px,${dy*k}px)`;
+      if (d < r.width * .12){ if (lastId){ lastId = null; releaseDir('joy'); } return; }
+      const s = Math.round(Math.atan2(-dy, dx) * 180/Math.PI / 45);
+      const id = {0:'R',1:'I',2:'F',3:'G',4:'L','-4':'L','-3':'H','-2':'B','-1':'J'}[s];
+      if (id !== lastId){ lastId = id; pressDir('joy', id); haptic(8); }
+    };
+    joy.addEventListener('pointerdown', e => { e.preventDefault(); down = true; joy.setPointerCapture(e.pointerId); upd(e); });
+    joy.addEventListener('pointermove', e => { if (down) upd(e); });
+    const end = () => { if (!down) return; down = false; lastId = null; $('#knob').style.transform = ''; releaseDir('joy'); };
+    ['pointerup','pointercancel','lostpointercapture'].forEach(ev => joy.addEventListener(ev, end));
+    host.append(joy, el('button', {class:'btn danger joy-stop', style:'width:100%;margin-top:10px;padding:10px', onclick:()=>{ emergencyStop(); haptic(30); }}, '■ توقف'));
+  } else {
+    $('#padTitle').textContent = 'أسهم الاتجاهات (٨ اتجاهات + توقف)';
+    const pad = el('div', {class:'pad'});
+    cfg.dirs.forEach(d => {
+      const b = el('button', {class: 'p-' + d.id + (d.id==='F'||d.id==='B' ? ' dir-main' : '') + (d.id==='S' ? ' stop' : ''), 'data-id':d.id},
+        d.label, el('small', {class:'mono'}, d.cmd));
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); haptic(); pressDir('p'+e.pointerId, d.id); });
+      const end = e => { b.classList.remove('on'); releaseDir('p'+e.pointerId); };
+      ['pointerup','pointercancel','lostpointercapture'].forEach(ev => b.addEventListener(ev, end));
+      b.addEventListener('contextmenu', e => e.preventDefault());
+      pad.append(b);
+    });
+    host.append(pad);
+  }
+  /* الأزرار المخصصة */
+  const ch2 = $('#customHost'); ch2.textContent = '';
+  if (!cfg.custom.length) ch2.append(el('div', {class:'empty', style:'grid-column:1/-1'}, 'مفيش أزرار مخصصة — أضف من ⚙ الإعدادات'));
+  cfg.custom.forEach(c => {
+    const modeTxt = {tap:'ضغطة', hold:'مسك', toggle:'تبديل'}[c.mode];
+    const b = el('button', {class:'cbtn', 'data-cid':c.id}, c.label, el('small', {class:'mono'}, `${modeTxt}: ${c.cmd}${c.cmdOff ? ' / ' + c.cmdOff : ''}`));
+    let tog = false;
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    if (c.mode === 'toggle'){
+      b.addEventListener('click', () => { tog = !tog; b.classList.toggle('on', tog); haptic(); sendCmd(tog ? c.cmd : c.cmdOff); });
+    } else {
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); haptic(); sendCmd(c.cmd); });
+      const end = () => { if (!b.classList.contains('on')) return; b.classList.remove('on'); if (c.mode === 'hold' && c.cmdOff) sendCmd(c.cmdOff); };
+      ['pointerup','pointercancel','lostpointercapture'].forEach(ev => b.addEventListener(ev, end));
+    }
+    ch2.append(b);
+  });
+  updateVisual();
+}
+
+/* ---------- الكيبورد ---------- */
+const keys = new Set();
+function kbDir(){
+  const up = keys.has('w') || keys.has('arrowup'), dn = keys.has('s') || keys.has('arrowdown');
+  const lf = keys.has('a') || keys.has('arrowleft'), rt = keys.has('d') || keys.has('arrowright');
+  if (up && rt) return 'I'; if (up && lf) return 'G'; if (dn && rt) return 'J'; if (dn && lf) return 'H';
+  if (up) return 'F'; if (dn) return 'B'; if (rt) return 'R'; if (lf) return 'L'; return null;
+}
+const isTyping = e => ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName);
+addEventListener('keydown', e => {
+  if (!cfg.opt.keyboard || isTyping(e) || e.repeat || $('#sheet').classList.contains('open')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' '){ e.preventDefault(); emergencyStop(); return; }
+  if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
+    e.preventDefault(); keys.add(k); const id = kbDir(); id ? pressDir('kb', id) : releaseDir('kb'); return;
+  }
+  const c = cfg.custom.find(c => c.key && c.key.toLowerCase() === k);
+  if (c){ const b = document.querySelector(`[data-cid="${c.id}"]`); if (!b) return;
+    if (c.mode === 'toggle') b.click(); else b.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 99, bubbles:true})); }
+});
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  if (keys.delete(k)){ const id = kbDir(); id ? pressDir('kb', id) : releaseDir('kb'); return; }
+  const c = cfg.custom.find(c => c.key && c.key.toLowerCase() === k);
+  if (c && c.mode !== 'toggle'){ const b = document.querySelector(`[data-cid="${c.id}"]`); if (b) b.dispatchEvent(new PointerEvent('pointerup', {pointerId: 99, bubbles:true})); }
+});
+/* Failsafe: أي فقدان للتركيز = توقف */
+const failsafe = () => { if (cfg.opt.failsafe){ keys.clear(); emergencyStop(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) failsafe(); });
+addEventListener('pagehide', failsafe); addEventListener('blur', failsafe);
+
+/* ---------- الإعدادات ---------- */
+const TABS = [['dirs','الاتجاهات'],['custom','أزرار مخصصة'],['speed','السرعة'],['opt','خيارات'],['backup','نسخ احتياطي']];
+let curTab = 'dirs';
+const commit = () => { save(); renderControls(); };
+const inp = (val, on, extra = {}) => el('input', {value: val, onchange: e => on(e.target.value), ...extra});
+function tabDirs(){
+  return [el('div', {class:'note'}, 'غيّر الحرف اللي بيتبعت لكل اتجاه والرمز المعروض على الزرار. ', el('b', {}, 'الأماكن ثابتة'), ' (٣×٣). الحروف الافتراضية هي نفس حروف كود الـ ESP32: F B R L I G J H S.'),
+    ...cfg.dirs.map(d => el('div', {class:'row'},
+      el('div', {}, el('label', {}, 'الاتجاه'), el('b', {}, `${DIR_NAME[d.id]} (${d.id})`)),
+      el('div', {}, el('label', {}, 'رمز الزرار'), inp(d.label, v => { d.label = v.slice(0,3) || d.label; commit(); }, {maxlength:3})),
+      el('div', {}, el('label', {}, 'الحرف المُرسل'), inp(d.cmd, v => { d.cmd = v || d.cmd; commit(); }, {maxlength:8, class:'mono'}))))];
+}
+function tabCustom(){
+  const list = cfg.custom.map(c => el('div', {class:'row c'},
+    el('div', {}, el('label', {}, 'الاسم'), inp(c.label, v => { c.label = v; commit(); })),
+    el('div', {}, el('label', {}, 'النوع'), el('select', {onchange: e => { c.mode = e.target.value; commit(); }},
+      ...[['tap','ضغطة (مرة)'],['hold','مسك (ضغط/رفع)'],['toggle','تبديل (ON/OFF)']].map(([v,t]) => el('option', {value:v, selected: c.mode === v}, t)))),
+    el('div', {}, el('label', {}, 'أمر ON'), inp(c.cmd, v => { c.cmd = v; commit(); }, {class:'mono', maxlength:8})),
+    el('div', {}, el('label', {}, 'أمر OFF'), inp(c.cmdOff, v => { c.cmdOff = v; commit(); }, {class:'mono', maxlength:8})),
+    el('div', {}, el('label', {}, 'كيبورد'), inp(c.key, v => { c.key = v.slice(0,1); commit(); }, {maxlength:1, class:'mono'})),
+    el('button', {class:'btn danger', onclick: () => { cfg.custom = cfg.custom.filter(x => x.id !== c.id); commit(); showTab(); }}, '🗑')));
+  return [el('div', {class:'note'}, 'أضف أي زراير تحبها (أنوار، كلاكس، وضع خاص…). ', el('b', {}, 'ضغطة'), ': يبعت ON مرة. ', el('b', {}, 'مسك'), ': يبعت ON وقت الضغط و OFF وقت الرفع. ', el('b', {}, 'تبديل'), ': كل ضغطة تبدّل بين ON و OFF. الكود الحالي في الـ ESP32 بيدعم W/w (إضاءة) و V/v (كلاكس) لو حددت الـ pins.'),
+    ...list,
+    el('button', {class:'btn primary', onclick: () => { if (cfg.custom.length >= 8) return toast('الحد الأقصى ٨ أزرار');
+      cfg.custom.push({id: uid(), label:'زر جديد', mode:'tap', cmd:'X', cmdOff:'', key:''}); commit(); showTab(); }}, '➕ إضافة زر')];
+}
+function tabSpeed(){
+  return [el('div', {class:'note'}, 'كل مستوى بيبعت حرف للـ ESP32. ', el('b', {}, 'قيمة PWM هنا للعرض فقط'), ' — القيمة الفعلية متحددة جوه كود الـ ESP32 (switch الحروف 0-9 و q). لو غيّرت الحرف لازم تغيّره في الكود كمان.'),
+    el('div', {class:'opt'}, el('div', {class:'f'}, el('label', {}, 'المستوى الافتراضي عند التشغيل (0-10)'),
+      inp(cfg.speed.def, v => { cfg.speed.def = clamp(+v || 0, 0, cfg.speed.levels.length - 1); curSpeed = cfg.speed.def; commit(); }, {type:'number', min:0, max:10}))),
+    ...cfg.speed.levels.map((lv, i) => el('div', {class:'row s'},
+      el('b', {class:'mono'}, 'Level ' + i),
+      el('div', {}, el('label', {}, 'الحرف'), inp(lv.ch, v => { lv.ch = v || lv.ch; commit(); }, {class:'mono', maxlength:2})),
+      el('div', {}, el('label', {}, 'PWM (عرض)'), inp(lv.pwm, v => { lv.pwm = clamp(+v || 0, 0, 255); commit(); }, {type:'number', min:0, max:255}))))];
+}
+function tabOpt(){
+  const o = cfg.opt;
+  const chk = (k, t) => el('label', {class:'f chk'}, el('input', {type:'checkbox', checked:o[k], onchange: e => { o[k] = e.target.checked; commit(); }}), el('span', {}, t));
+  const txt = (k, t, extra = {}) => el('div', {class:'f'}, el('label', {}, t), inp(o[k], v => { o[k] = extra.type === 'number' ? +v : v; commit(); }, extra));
+  return [el('div', {class:'opt'},
+    el('div', {class:'f'}, el('label', {}, 'شكل التحكم'), el('select', {onchange: e => { o.mode = e.target.value; commit(); }},
+      el('option', {value:'dpad', selected:o.mode==='dpad'}, 'أسهم (D-pad)'), el('option', {value:'joystick', selected:o.mode==='joystick'}, 'جويستيك'))),
+    txt('repeatMs', 'تكرار الإرسال أثناء الضغط (ms) — 80 إلى 1000', {type:'number', min:80, max:1000}),
+    el('div', {class:'f'}, el('label', {}, 'نهاية السطر بعد كل أمر'), el('select', {onchange: e => { o.lineEnding = e.target.value; commit(); }},
+      ...[['none','بدون (الأفضل لكود الـ ESP32)'],['lf','\\n'],['crlf','\\r\\n']].map(([v,t]) => el('option', {value:v, selected:o.lineEnding===v}, t)))),
+    chk('stopOnRelease', 'إرسال S أول ما أرفع صباعي'), chk('failsafe', 'توقف تلقائي لو خرجت من الصفحة/القفل'),
+    chk('haptics', 'اهتزاز عند الضغط'), chk('keyboard', 'تحكم بالكيبورد (WASD / الأسهم / Space)'),
+    chk('autoReconnect', 'إعادة اتصال تلقائي'), chk('sendSpeedOnConnect', 'إرسال السرعة الافتراضية بعد الاتصال'), chk('wakeLock', 'منع انطفاء الشاشة'),
+    txt('namePrefix', 'اسم البلوتوث (يبدأ بـ)'), chk('acceptAll', 'إظهار كل الأجهزة (بدون فلتر الاسم)'),
+    txt('svc', 'Service UUID', {class:'mono'}), txt('rx', 'Write Characteristic UUID', {class:'mono'}), txt('tx', 'Notify Characteristic UUID (اختياري)', {class:'mono'}))];
+}
+function tabBackup(){
+  const fileIn = el('input', {type:'file', accept:'application/json', style:'display:none', onchange: e => {
+    const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+    r.onload = () => { try { cfg = merge(DEFAULT_CFG(), JSON.parse(r.result)); commit(); showTab(); toast('تم الاستيراد ✓'); } catch(err){ toast('ملف غير صالح'); } };
+    r.readAsText(f); }});
+  return [el('div', {class:'note'}, 'الإعدادات بتتحفظ تلقائياً في المتصفح. صدّرها كملف JSON تشاركه مع الفريق أو تنقله لموبايل تاني.'),
+    el('button', {class:'btn primary', onclick: () => { const a = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], {type:'application/json'})), download:'team2_rc_config.json'}); document.body.append(a); a.click(); a.remove(); }}, '⬇ تصدير الإعدادات'),
+    el('button', {class:'btn', onclick: () => fileIn.click()}, '⬆ استيراد إعدادات'), fileIn,
+    el('button', {class:'btn danger', onclick: () => { if (confirm('إرجاع كل الإعدادات للوضع الافتراضي؟')){ cfg = DEFAULT_CFG(); curSpeed = cfg.speed.def; commit(); showTab(); toast('تم الإرجاع'); } }}, '♻ إرجاع للافتراضي')];
+}
+function showTab(){
+  const tabs = $('#tabs'); tabs.textContent = '';
+  TABS.forEach(([id, t]) => tabs.append(el('button', {class: id === curTab ? 'act' : '', onclick: () => { curTab = id; showTab(); }}, t)));
+  const body = $('#pbody'); body.textContent = '';
+  const fn = {dirs:tabDirs, custom:tabCustom, speed:tabSpeed, opt:tabOpt, backup:tabBackup}[curTab];
+  fn().forEach(n => body.append(n));
+}
+
+/* ---------- ربط الأزرار العامة ---------- */
+$('#bConnect').addEventListener('click', () => connected ? disconnect() : connectBle());
+$('#bDemo').addEventListener('click', () => {
+  if (connected) return toast('افصل الاتصال الأول');
+  demo = !demo; setStatus(); emergencyStop(false); logLine('sys', demo ? 'Demo mode ON (لا يوجد إرسال فعلي)' : 'Demo mode OFF');
+});
+$('#bSet').addEventListener('click', () => { showTab(); $('#sheet').classList.add('open'); });
+$('#bCloseSet').addEventListener('click', () => $('#sheet').classList.remove('open'));
+$('#bTerm').addEventListener('click', () => $('#drawer').classList.toggle('open'));
+$('#bCloseTerm').addEventListener('click', () => $('#drawer').classList.remove('open'));
+$('#bClearLog').addEventListener('click', () => { $('#log').textContent = ''; });
+$('#bStopAll').addEventListener('click', () => { emergencyStop(); haptic(40); });
+const termSend = () => { const i = $('#termIn'); if (i.value){ sendCmd(i.value); i.value = ''; } };
+$('#termSend').addEventListener('click', termSend);
+$('#termIn').addEventListener('keydown', e => { if (e.key === 'Enter') termSend(); });
+$('#speed').addEventListener('input', e => setSpeed(+e.target.value));
+$('#spMinus').addEventListener('click', () => setSpeed(curSpeed - 1));
+$('#spPlus').addEventListener('click', () => setSpeed(curSpeed + 1));
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').classList.remove('open'); });
+
+/* ---------- تشغيل ---------- */
+if (!navigator.bluetooth){
+  const w = $('#warn'); w.hidden = false;
+  w.innerHTML = '⚠ المتصفح الحالي لا يدعم Web Bluetooth. استخدم <b>Chrome على أندرويد</b> (أو Chrome/Edge على الكمبيوتر) عبر رابط <b>HTTPS</b>. على iPhone استخدم تطبيق Bluefy. لا يزال بإمكانك تجربة الواجهة بزر «🎮 تجربة».';
+  $('#bConnect').disabled = true;
+}
+setStatus(); renderControls(); updateVisual();
+logLine('sys', 'Ready. اضغط اتصال أو تجربة.');
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) { addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{})); }
+</script>
+</body>
+</html>
